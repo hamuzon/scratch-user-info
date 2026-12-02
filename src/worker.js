@@ -71,7 +71,12 @@ async function getMessageCount(username) {
   try {
     const response = await fetch(
       `https://api.scratch.mit.edu/users/${encodeURIComponent(username)}/messages/count`,
-      { headers: { 'User-Agent': 'Mozilla/5.0' } }
+      {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+        },
+      }
     );
     if (!response.ok) {
       throw new Error(`Scratch messages/count returned ${response.status}`);
