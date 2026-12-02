@@ -67,6 +67,27 @@ async function getTotalProjectCount(username) {
   }
 }
 
+async function getMessageCount(username) {
+  try {
+    const response = await fetch(
+      `https://api.scratch.mit.edu/users/${encodeURIComponent(username)}/messages/count`
+    );
+    if (!response.ok) {
+      throw new Error(`Scratch messages/count returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (!Number.isInteger(data?.count) || data.count < 0) {
+      throw new Error('Scratch messages/count returned an invalid count');
+    }
+
+    return { count: data.count, error: false };
+  } catch (error) {
+    console.error('Failed to fetch Scratch message count:', error);
+    return { count: null, error: true };
+  }
+}
+
 async function getProjectAuthorUsername(projectId) {
   try {
     const response = await fetch(`https://api.scratch.mit.edu/projects/${projectId}`);
@@ -156,6 +177,7 @@ async function handleApiRequest(request) {
       return new Response(JSON.stringify({ error: 'User not found' }), { status: 404, headers: jsonHeaders });
     }
 
+    const messageCountPromise = getMessageCount(resolvedUsername);
     const userInfo = await userRes.json();
     const countedProjectCount = await getTotalProjectCount(resolvedUsername);
     const profileProjectCount = getProjectCount(userInfo);
@@ -179,10 +201,13 @@ async function handleApiRequest(request) {
       }));
     }
 
+    const messageCountResult = await messageCountPromise;
     return new Response(JSON.stringify({
       user_info: userInfo,
       projects,
       project_count: projectCount,
+      message_count: messageCountResult.count,
+      message_count_error: messageCountResult.error,
       current_page: currentPage,
       resolved_username: resolvedUsername,
     }), {

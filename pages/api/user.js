@@ -46,6 +46,7 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
+    const messageCountPromise = getMessageCount(resolvedUsername);
     const userInfo = await userRes.json();
     let projectCount = getProjectCount(userInfo);
 
@@ -71,12 +72,15 @@ export default async function handler(req, res) {
       published_date: formatDatetime(project.history?.shared),
       modified_date: formatDatetime(project.history?.modified),
     }));
+    const messageCountResult = await messageCountPromise;
 
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     return res.status(200).json({
       user_info: userInfo,
       projects,
       project_count: projectCount,
+      message_count: messageCountResult.count,
+      message_count_error: messageCountResult.error,
       current_page: page,
       requested_page: requestedPage,
       total_pages: totalPages,
@@ -85,6 +89,27 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error('API Handler Error:', error);
     return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+async function getMessageCount(username) {
+  try {
+    const response = await fetch(
+      `${SCRATCH_API_BASE}/users/${encodeURIComponent(username)}/messages/count`
+    );
+    if (!response.ok) {
+      throw new Error(`Scratch messages/count returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (!Number.isInteger(data?.count) || data.count < 0) {
+      throw new Error('Scratch messages/count returned an invalid count');
+    }
+
+    return { count: data.count, error: false };
+  } catch (error) {
+    console.error('Failed to fetch Scratch message count:', error);
+    return { count: null, error: true };
   }
 }
 

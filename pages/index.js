@@ -206,6 +206,8 @@ export default function Home() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [projectCount, setProjectCount] = useState(null);
+  const [messageCount, setMessageCount] = useState(null);
+  const [messageCountError, setMessageCountError] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const joinedDate = useMemo(
     () => formatJoinedDate(userInfo?.history?.joined, userInfo?.profile?.country),
@@ -217,6 +219,13 @@ export default function Home() {
   const canGoPrev = currentPage > 1;
   const canGoNext = totalPages !== null ? currentPage < totalPages : hasMoreProjects;
   const projectCountText = projectCount !== null ? `${projectCount}件` : (loading ? '取得中' : '不明');
+  const messageCountText = messageCount !== null
+    ? `${messageCount}件`
+    : messageCountError
+      ? '取得失敗'
+      : loading
+        ? '取得中'
+        : '不明';
 
   const ensureBrowserUrl = (targetUsername, pageNumber, method = 'push') => {
     if (typeof window === 'undefined') {
@@ -252,6 +261,8 @@ export default function Home() {
   const loadUserInfo = async (pageNumber = 1, usernameOverride = null, options = {}) => {
     setError('');
     setLoading(true);
+    setMessageCount(null);
+    setMessageCountError(false);
     const targetUsername = usernameOverride || username;
 
     if (!targetUsername) {
@@ -273,6 +284,8 @@ export default function Home() {
         setUserInfo(data.user_info || null);
         setProjects(data.projects || []);
         setProjectCount(data.project_count ?? null);
+        setMessageCount(data.message_count ?? null);
+        setMessageCountError(Boolean(data.message_count_error));
         setCurrentPage(data.current_page || pageNumber);
         if (options.syncUrl) {
           updateUrl(data.resolved_username || targetUsername, data.current_page || pageNumber, options.historyMethod || 'push');
@@ -293,6 +306,8 @@ export default function Home() {
     setUserInfo(null);
     setProjects([]);
     setProjectCount(null);
+    setMessageCount(null);
+    setMessageCountError(false);
     setCurrentPage(1);
     await loadUserInfo(1, null, { syncUrl: true });
   };
@@ -362,6 +377,8 @@ export default function Home() {
     setUserInfo(null);
     setProjects([]);
     setProjectCount(null);
+    setMessageCount(null);
+    setMessageCountError(false);
     setCurrentPage(queryPage);
     loadUserInfo(queryPage, queryUsername, { syncUrl: true, historyMethod: 'replace' });
   }, []);
@@ -371,6 +388,8 @@ export default function Home() {
     setProjects([]);
     setUserInfo(null);
     setProjectCount(null);
+    setMessageCount(null);
+    setMessageCountError(false);
     setCurrentPage(1);
     setError('');
     setLoading(false);
@@ -992,6 +1011,10 @@ export default function Home() {
 
             <p className="info">
               <strong>作品数:</strong> {projectCountText}
+            </p>
+
+            <p className="info">
+              <strong>通知メッセージ数:</strong> {messageCountText}
             </p>
 
             {userInfo.profile?.country && (
