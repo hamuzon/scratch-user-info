@@ -303,13 +303,15 @@ export default function Home() {
 
   const fetchUserInfo = async (e) => {
     e.preventDefault();
+    const normalizedUsername = username.trim().replace(/^@+/, '');
+    setUsername(normalizedUsername);
     setUserInfo(null);
     setProjects([]);
     setProjectCount(null);
     setMessageCount(null);
     setMessageCountError(false);
     setCurrentPage(1);
-    await loadUserInfo(1, null, { syncUrl: true });
+    await loadUserInfo(1, normalizedUsername, { syncUrl: true });
   };
 
   const getQueryParams = (query) => {
@@ -958,7 +960,7 @@ export default function Home() {
             id="username-input"
             name="username"
             type="text"
-            placeholder="ユーザー名またはURLを入力"
+            placeholder="@ユーザー名またはURLを入力"
             autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}

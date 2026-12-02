@@ -70,7 +70,8 @@ async function getTotalProjectCount(username) {
 async function getMessageCount(username) {
   try {
     const response = await fetch(
-      `https://api.scratch.mit.edu/users/${encodeURIComponent(username)}/messages/count`
+      `https://api.scratch.mit.edu/users/${encodeURIComponent(username)}/messages/count`,
+      { headers: { 'User-Agent': 'Mozilla/5.0' } }
     );
     if (!response.ok) {
       throw new Error(`Scratch messages/count returned ${response.status}`);
@@ -106,7 +107,8 @@ async function resolveUsername(input) {
   const normalized = trimmed
     .replace(/^https?:\/\//i, '')
     .replace(/^www\./i, '')
-    .replace(/^\/+/, '');
+    .replace(/^\/+/, '')
+    .replace(/(^|\/)@/g, '$1');
 
   const scratchUserMatch = normalized.match(/^(?:scratch\.mit\.edu\/)?users\/([A-Za-z0-9_-]+)(?:[/?#].*)?$/i);
   if (scratchUserMatch?.[1]) {
